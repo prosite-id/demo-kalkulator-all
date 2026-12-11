@@ -32,3 +32,22 @@ func TestIndex(t *testing.T) {
 		t.Fatalf("expected title in body, got %s", rec.Body.String())
 	}
 }
+
+func TestIndexHasCalculatorButtons(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	newMux().ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	for _, want := range []string{
+		`id="display"`,
+		`data-key="0"`, `data-key="9"`,
+		`data-key="+"`, `data-key="-"`, `data-key="*"`, `data-key="/"`,
+		`data-key="."`,
+		`data-action="equals"`, `data-action="clear"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("expected %q in index.html", want)
+		}
+	}
+}

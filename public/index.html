@@ -5,13 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kalkulator Sederhana</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 720px; padding: 0 1rem; color: #1f2937; }
-    h1 { margin-bottom: 0.25rem; }
-    p { color: #4b5563; }
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 360px; padding: 0 1rem; color: #1f2937; }
+    h1 { margin-bottom: 0.75rem; font-size: 1.4rem; }
+    .calc { background: #f3f4f6; border-radius: 12px; padding: 1rem; }
+    #display { width: 100%; box-sizing: border-box; font-size: 2rem; text-align: right; padding: 0.5rem; margin-bottom: 0.75rem; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    .keys button { font-size: 1.25rem; padding: 0.9rem 0; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
+    .keys button:hover { background: #e5e7eb; }
+    .keys button.op { background: #dbeafe; }
+    .keys button.fn { background: #fee2e2; }
+    .keys button.eq { background: #2563eb; color: #fff; }
+    .keys button.wide { grid-column: span 2; }
   </style>
 </head>
 <body>
   <h1>Kalkulator Sederhana</h1>
-  <p>Kerangka awal siap dikembangkan.</p>
+  <div class="calc">
+    <input id="display" type="text" value="0" readonly aria-label="Layar kalkulator" />
+    <div class="keys">
+      <button class="fn" data-action="clear">C</button>
+      <button class="fn" data-action="back">⌫</button>
+      <button class="op" data-key="%">%</button>
+      <button class="op" data-key="/">÷</button>
+
+      <button data-key="7">7</button>
+      <button data-key="8">8</button>
+      <button data-key="9">9</button>
+      <button class="op" data-key="*">×</button>
+
+      <button data-key="4">4</button>
+      <button data-key="5">5</button>
+      <button data-key="6">6</button>
+      <button class="op" data-key="-">−</button>
+
+      <button data-key="1">1</button>
+      <button data-key="2">2</button>
+      <button data-key="3">3</button>
+      <button class="op" data-key="+">+</button>
+
+      <button class="wide" data-key="0">0</button>
+      <button data-key=".">.</button>
+      <button class="eq" data-action="equals">=</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var display = document.getElementById("display");
+      var expr = "";
+
+      function show() { display.value = expr === "" ? "0" : expr.replace(/\*/g, "×").replace(/\//g, "÷"); }
+
+      function evaluate() {
+        if (!/^[0-9+\-*/%.\s]+$/.test(expr)) return;
+        try {
+          var result = Function('"use strict"; return (' + expr + ")")();
+          expr = isFinite(result) ? String(+result.toFixed(10)) : "";
+          if (!isFinite(result)) { display.value = "Error"; return; }
+        } catch (e) {
+          expr = "";
+          display.value = "Error";
+          return;
+        }
+        show();
+      }
+
+      document.querySelector(".keys").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button");
+        if (!btn) return;
+        var action = btn.dataset.action;
+        if (action === "clear") expr = "";
+        else if (action === "back") expr = expr.slice(0, -1);
+        else if (action === "equals") { evaluate(); return; }
+        else expr += btn.dataset.key;
+        show();
+      });
+    })();
+  </script>
 </body>
 </html>
