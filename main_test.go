@@ -20,6 +20,19 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func TestIndexAccessibility(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	newMux().ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	for _, want := range []string{`aria-live="polite"`, `addEventListener('keydown'`, `<main>`, `aria-label="Hapus semua"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("expected %q in body", want)
+		}
+	}
+}
+
 func TestIndex(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()

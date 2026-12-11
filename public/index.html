@@ -8,10 +8,101 @@
     body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 720px; padding: 0 1rem; color: #1f2937; }
     h1 { margin-bottom: 0.25rem; }
     p { color: #4b5563; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 0.5rem; top: 0.5rem; background: #fff; padding: 0.5rem; }
+    #display { font-size: 2rem; text-align: right; padding: 0.75rem; border: 2px solid #1f2937; border-radius: 6px; min-height: 2.5rem; overflow-x: auto; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
+    button { font-size: 1.25rem; padding: 0.9rem; border: 1px solid #6b7280; border-radius: 6px; background: #f3f4f6; cursor: pointer; }
+    button:hover { background: #e5e7eb; }
+    button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <h1>Kalkulator Sederhana</h1>
-  <p>Kerangka awal siap dikembangkan.</p>
+  <a class="skip" href="#keys">Lompat ke tombol</a>
+  <main>
+    <h1>Kalkulator Sederhana</h1>
+    <p id="hint">Gunakan keyboard: angka, + - * /, titik/koma, Enter atau = untuk hasil, Backspace menghapus, Escape mengosongkan.</p>
+    <div id="display" role="status" aria-live="polite" aria-atomic="true" aria-label="Layar kalkulator" aria-describedby="hint">0</div>
+    <div class="keys" id="keys" role="group" aria-label="Tombol kalkulator">
+      <button type="button" data-key="Escape" aria-label="Hapus semua">C</button>
+      <button type="button" data-key="Backspace" aria-label="Hapus satu karakter">⌫</button>
+      <button type="button" data-key="/" aria-label="Bagi">÷</button>
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+      <button type="button" data-key="*" aria-label="Kali">×</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+      <button type="button" data-key="-" aria-label="Kurang">−</button>
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="+" aria-label="Tambah">+</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" data-key="." aria-label="Titik desimal">,</button>
+      <button type="button" data-key="Enter" aria-label="Sama dengan">=</button>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var display = document.getElementById('display');
+      var expr = '';
+      var done = false;
+
+      function show(text) { display.textContent = text === '' ? '0' : text.replace(/\./g, ','); }
+
+      function evaluate(s) {
+        var m = s.match(/^(-?\d+\.?\d*)([+\-*\/])(-?\d+\.?\d*)$/);
+        if (!m) return s;
+        var a = parseFloat(m[1]), b = parseFloat(m[3]);
+        if (m[2] === '/' && b === 0) return null;
+        var r = m[2] === '+' ? a + b : m[2] === '-' ? a - b : m[2] === '*' ? a * b : a / b;
+        return String(parseFloat(r.toPrecision(12)));
+      }
+
+      function press(key) {
+        if (key === ',') key = '.';
+        if (/^\d$/.test(key)) {
+          if (done) { expr = ''; done = false; }
+          expr += key;
+        } else if (key === '.') {
+          if (done) { expr = ''; done = false; }
+          var last = expr.split(/[+\-*\/]/).pop();
+          if (last.indexOf('.') === -1) expr += (last === '' ? '0.' : '.');
+        } else if (/^[+\-*\/]$/.test(key)) {
+          done = false;
+          if (expr === '' && key !== '-') expr = '0';
+          if (/\d[+\-*\/]-?\d+\.?\d*$/.test(expr)) expr = evaluate(expr) || '';
+          else if (/\d[+\-*\/]$/.test(expr)) expr = expr.slice(0, -1);
+          expr += key;
+        } else if (key === 'Enter' || key === '=') {
+          var r = evaluate(expr.replace(/[+\-*\/]$/, ''));
+          if (r === null) { expr = ''; done = false; display.textContent = 'Error: tidak bisa dibagi nol'; return; }
+          expr = r; done = true;
+        } else if (key === 'Backspace') {
+          expr = done ? '' : expr.slice(0, -1); done = false;
+        } else if (key === 'Escape') {
+          expr = ''; done = false;
+        } else {
+          return false;
+        }
+        show(expr);
+        return true;
+      }
+
+      document.getElementById('keys').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-key]');
+        if (b) press(b.getAttribute('data-key'));
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        // Biarkan Enter/Spasi pada tombol yang fokus memakai perilaku bawaan (klik).
+        if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+        if (press(e.key === '=' ? 'Enter' : e.key)) e.preventDefault();
+      });
+    })();
+  </script>
 </body>
 </html>
