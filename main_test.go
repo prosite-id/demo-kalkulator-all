@@ -3,6 +3,8 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -30,5 +32,30 @@ func TestIndex(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "Kalkulator Sederhana") {
 		t.Fatalf("expected title in body, got %s", rec.Body.String())
+	}
+}
+
+func TestCalcLogic(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node tidak tersedia")
+	}
+	script, _ := filepath.Abs("testdata/calc_test.js")
+	calc, _ := filepath.Abs("public/calc.js")
+	if out, err := exec.Command(node, script, calc).CombinedOutput(); err != nil {
+		t.Fatalf("logika kalkulator gagal: %v\n%s", err, out)
+	}
+}
+
+func TestIndexHasCalculatorUI(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	newMux().ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	for _, want := range []string{`id="value"`, `data-action="equals"`, `data-action="clear"`, `data-op="+"`, `data-num="9"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("expected %q in body", want)
+		}
 	}
 }
