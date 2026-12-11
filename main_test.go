@@ -32,3 +32,16 @@ func TestIndex(t *testing.T) {
 		t.Fatalf("expected title in body, got %s", rec.Body.String())
 	}
 }
+
+func TestIndexHasCalculatorUI(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	newMux().ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	for _, want := range []string{`id="value"`, `data-action="equals"`, `data-action="clear"`, `data-op="+"`, `data-num="9"`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("expected %q in body", want)
+		}
+	}
+}

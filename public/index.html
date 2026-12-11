@@ -5,13 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Kalkulator Sederhana</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 720px; padding: 0 1rem; color: #1f2937; }
-    h1 { margin-bottom: 0.25rem; }
-    p { color: #4b5563; }
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 320px; padding: 0 1rem; color: #1f2937; }
+    h1 { margin-bottom: 1rem; font-size: 1.4rem; text-align: center; }
+    .calc { background: #f3f4f6; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+    .display { background: #111827; color: #f9fafb; border-radius: 8px; padding: .75rem; margin-bottom: 1rem; text-align: right; min-height: 3.5rem; }
+    .expr { color: #9ca3af; font-size: .85rem; min-height: 1.1rem; word-break: break-all; }
+    .value { font-size: 2rem; word-break: break-all; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+    button { font-size: 1.25rem; padding: .9rem 0; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
+    button:hover { background: #e5e7eb; }
+    button:focus-visible { outline: 3px solid #2563eb; }
+    button.op { background: #fbbf24; }
+    button.fn { background: #d1d5db; }
+    button.eq { background: #2563eb; color: #fff; }
+    button.wide { grid-column: span 2; }
   </style>
 </head>
 <body>
   <h1>Kalkulator Sederhana</h1>
-  <p>Kerangka awal siap dikembangkan.</p>
+  <div class="calc">
+    <div class="display" aria-live="polite">
+      <div class="expr" id="expr"></div>
+      <div class="value" id="value">0</div>
+    </div>
+    <div class="keys" id="keys">
+      <button class="fn wide" data-action="clear">C</button>
+      <button class="fn" data-action="back" aria-label="Hapus">⌫</button>
+      <button class="op" data-op="/" aria-label="Bagi">÷</button>
+      <button data-num="7">7</button>
+      <button data-num="8">8</button>
+      <button data-num="9">9</button>
+      <button class="op" data-op="*" aria-label="Kali">×</button>
+      <button data-num="4">4</button>
+      <button data-num="5">5</button>
+      <button data-num="6">6</button>
+      <button class="op" data-op="-" aria-label="Kurang">−</button>
+      <button data-num="1">1</button>
+      <button data-num="2">2</button>
+      <button data-num="3">3</button>
+      <button class="op" data-op="+" aria-label="Tambah">+</button>
+      <button class="wide" data-num="0">0</button>
+      <button data-num=".">,</button>
+      <button class="eq" data-action="equals" aria-label="Sama dengan">=</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var symbols = { "/": "÷", "*": "×", "-": "−", "+": "+" };
+      var valueEl = document.getElementById("value");
+      var exprEl = document.getElementById("expr");
+      var current = "0", previous = null, operator = null, justEvaluated = false;
+
+      function compute(a, b, op) {
+        if (op === "+") return a + b;
+        if (op === "-") return a - b;
+        if (op === "*") return a * b;
+        if (op === "/") return b === 0 ? NaN : a / b;
+        return b;
+      }
+      function format(n) {
+        if (!isFinite(n)) return "Error";
+        return String(parseFloat(n.toPrecision(12))).replace(".", ",");
+      }
+      function render() {
+        valueEl.textContent = current.replace(".", ",");
+        exprEl.textContent = operator ? format(previous) + " " + symbols[operator] : "";
+      }
+      function inputNum(d) {
+        if (current === "Error" || justEvaluated) { current = "0"; justEvaluated = false; }
+        if (d === ".") { if (current.indexOf(".") === -1) current += "."; }
+        else current = current === "0" ? d : current + d;
+        render();
+      }
+      function setOp(op) {
+        if (current === "Error") return;
+        if (operator && !justEvaluated && previous !== null && current !== "") {
+          previous = compute(previous, parseFloat(current), operator);
+          if (!isFinite(previous)) { clearAll(); current = "Error"; render(); return; }
+        } else {
+          previous = parseFloat(current);
+        }
+        operator = op; current = "0"; justEvaluated = false;
+        render();
+      }
+      function equals() {
+        if (!operator || current === "Error") return;
+        var result = compute(previous, parseFloat(current), operator);
+        operator = null; previous = null; justEvaluated = true;
+        current = isFinite(result) ? format(result).replace(",", ".") : "Error";
+        render();
+      }
+      function clearAll() { current = "0"; previous = null; operator = null; justEvaluated = false; render(); }
+      function back() {
+        if (current === "Error" || justEvaluated) { clearAll(); return; }
+        current = current.length > 1 ? current.slice(0, -1) : "0";
+        render();
+      }
+
+      document.getElementById("keys").addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.num !== undefined) inputNum(b.dataset.num);
+        else if (b.dataset.op) setOp(b.dataset.op);
+        else if (b.dataset.action === "equals") equals();
+        else if (b.dataset.action === "clear") clearAll();
+        else if (b.dataset.action === "back") back();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (/^[0-9.]$/.test(e.key)) inputNum(e.key);
+        else if (e.key === ",") inputNum(".");
+        else if ("+-*/".indexOf(e.key) !== -1) setOp(e.key);
+        else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); equals(); }
+        else if (e.key === "Backspace") back();
+        else if (e.key === "Escape") clearAll();
+      });
+      render();
+    })();
+  </script>
 </body>
 </html>
