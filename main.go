@@ -27,13 +27,18 @@ func newMux() http.Handler {
 	return mux
 }
 
-func main() {
+func listenAddr() string {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	log.Printf("Listening on :%s", port)
-	if err := http.ListenAndServe(":"+port, newMux()); err != nil {
+	return ":" + port
+}
+
+func main() {
+	addr := listenAddr()
+	log.Printf("Listening on %s", addr)
+	if err := http.ListenAndServe(addr, newMux()); err != nil {
 		log.Fatal(err)
 	}
 }

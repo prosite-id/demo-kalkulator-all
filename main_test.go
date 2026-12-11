@@ -20,6 +20,17 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func TestListenAddr(t *testing.T) {
+	t.Setenv("PORT", "")
+	if got := listenAddr(); got != ":8080" {
+		t.Fatalf("expected :8080, got %s", got)
+	}
+	t.Setenv("PORT", "9090")
+	if got := listenAddr(); got != ":9090" {
+		t.Fatalf("expected :9090, got %s", got)
+	}
+}
+
 func TestIndex(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
