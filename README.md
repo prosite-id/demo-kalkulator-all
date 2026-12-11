@@ -18,11 +18,16 @@ go vet ./...
 
 ### Struktur
 - `main.go` — server HTTP (`http.NewServeMux`), melayani frontend dari `public/` (di-embed dengan `//go:embed`).
-- `main_test.go` — test dengan `net/http/httptest`.
+- `calc.go` — logika kalkulasi untuk `POST /api/calculate`.
+- `main_test.go`, `calc_test.go` — test Go (`net/http/httptest`).
 - `public/` — HTML/CSS/JS statis kalkulator.
+- `testdata/calc_test.js` — test JS untuk `public/calc.js`.
+- `Dockerfile` — build image aplikasi.
+- `docs/kebutuhan.md` — materi kebutuhan.
 
 ### Endpoint
 - `GET /health` → `200 {"ok":true}`
+- `POST /api/calculate` → menghitung ekspresi kalkulator
 - `/` → file statis dari `public/` (antarmuka web kalkulator); pola ini tidak dibatasi method, path yang tidak ada di `public/` mengembalikan 404
 
 ### Konfigurasi
