@@ -53,7 +53,14 @@ func TestIndexHasCalculatorUI(t *testing.T) {
 	newMux().ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	for _, want := range []string{`id="value"`, `data-action="equals"`, `data-action="clear"`, `data-op="+"`, `data-num="9"`} {
+	for _, want := range []string{
+		`id="value"`, `id="expr"`,
+		`data-num="0"`, `data-num="1"`, `data-num="2"`, `data-num="3"`, `data-num="4"`,
+		`data-num="5"`, `data-num="6"`, `data-num="7"`, `data-num="8"`, `data-num="9"`,
+		`data-num="."`,
+		`data-op="+"`, `data-op="-"`, `data-op="*"`, `data-op="/"`,
+		`data-action="equals"`, `data-action="clear"`, `data-action="back"`,
+	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("expected %q in body", want)
 		}
