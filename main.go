@@ -14,10 +14,13 @@ import (
 //go:embed public
 var publicFiles embed.FS
 
+// calcRequest menerima dua bentuk: {"expression": "2+3*4"} (dipakai UI) atau
+// operasi biner {"a": 1, "b": 2, "op": "+"}.
 type calcRequest struct {
-	A  *float64 `json:"a"`
-	B  *float64 `json:"b"`
-	Op string   `json:"op"`
+	Expression *string  `json:"expression"`
+	A          *float64 `json:"a"`
+	B          *float64 `json:"b"`
+	Op         string   `json:"op"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -56,33 +59,39 @@ func calculate(a, b float64, op string) (float64, error) {
 }
 
 func handleCalculate(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<10)
 	var req calcRequest
-	dec := json.NewDecoder(r.Body)
-	if err := dec.Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
 		return
 	}
-	if req.A == nil || req.B == nil {
+	var (
+		result float64
+		err    error
+	)
+	switch {
+	case req.Expression != nil:
+		result, err = Evaluate(*req.Expression)
+	case req.A == nil || req.B == nil:
 		writeError(w, http.StatusBadRequest, "operand a dan b wajib diisi berupa angka")
 		return
+	default:
+		result, err = calculate(*req.A, *req.B, req.Op)
 	}
-	res, err := calculate(*req.A, *req.B, req.Op)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]float64{"result": res})
+	writeJSON(w, http.StatusOK, map[string]float64{"result": result})
 }
 
 func newMux() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/calculate", handleCalculate)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	})
+	mux.HandleFunc("POST /api/calculate", handleCalculate)
 
 	sub, err := fs.Sub(publicFiles, "public")
 	if err != nil {
@@ -92,13 +101,18 @@ func newMux() http.Handler {
 	return mux
 }
 
-func main() {
+func listenAddr() string {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	log.Printf("Listening on :%s", port)
-	if err := http.ListenAndServe(":"+port, newMux()); err != nil {
+	return ":" + port
+}
+
+func main() {
+	addr := listenAddr()
+	log.Printf("Listening on %s", addr)
+	if err := http.ListenAndServe(addr, newMux()); err != nil {
 		log.Fatal(err)
 	}
 }
