@@ -24,7 +24,7 @@
     <p id="hint">Gunakan keyboard: angka, + - * /, titik/koma, Enter atau = untuk hasil, Backspace menghapus, Escape mengosongkan.</p>
     <div id="display" role="status" aria-live="polite" aria-atomic="true" aria-label="Layar kalkulator" aria-describedby="hint">0</div>
     <div class="keys" id="keys" role="group" aria-label="Tombol kalkulator">
-      <button type="button" data-key="Escape" aria-label="Hapus semua">C</button>
+      <button type="button" data-key="Escape" aria-label="C, hapus semua">C</button>
       <button type="button" data-key="Backspace" aria-label="Hapus satu karakter">⌫</button>
       <button type="button" data-key="/" aria-label="Bagi">÷</button>
       <button type="button" data-key="7">7</button>
@@ -40,7 +40,7 @@
       <button type="button" data-key="3">3</button>
       <button type="button" data-key="+" aria-label="Tambah">+</button>
       <button type="button" data-key="0">0</button>
-      <button type="button" data-key="." aria-label="Titik desimal">,</button>
+      <button type="button" data-key="." aria-label="Koma desimal">,</button>
       <button type="button" data-key="Enter" aria-label="Sama dengan">=</button>
     </div>
   </main>
@@ -52,17 +52,27 @@
 
       function show(text) { display.textContent = text === '' ? '0' : text.replace(/\./g, ','); }
 
+      var MAX_LEN = 30;
+      var ERR_MSG = 'Error: tidak bisa dihitung (bagi nol atau hasil terlalu besar)';
+
+      // Mengembalikan string tanpa notasi eksponen, atau null bila bagi nol/di luar batas.
       function evaluate(s) {
         var m = s.match(/^(-?\d+\.?\d*)([+\-*\/])(-?\d+\.?\d*)$/);
         if (!m) return s;
         var a = parseFloat(m[1]), b = parseFloat(m[3]);
         if (m[2] === '/' && b === 0) return null;
         var r = m[2] === '+' ? a + b : m[2] === '-' ? a - b : m[2] === '*' ? a * b : a / b;
-        return String(parseFloat(r.toPrecision(12)));
+        if (!isFinite(r) || Math.abs(r) >= 1e15) return null;
+        var out = parseFloat(r.toPrecision(12)).toFixed(12).replace(/\.?0+$/, '');
+        return out === '-0' || out === '' ? '0' : out;
       }
+
+      function fail() { expr = ''; done = false; display.textContent = ERR_MSG; }
 
       function press(key) {
         if (key === ',') key = '.';
+        var isInput = /^[\d.+\-*\/]$/.test(key);
+        if (isInput && !(done && /^[+\-*\/]$/.test(key)) && expr.length >= MAX_LEN) return true;
         if (/^\d$/.test(key)) {
           if (done) { expr = ''; done = false; }
           expr += key;
@@ -72,13 +82,27 @@
           if (last.indexOf('.') === -1) expr += (last === '' ? '0.' : '.');
         } else if (/^[+\-*\/]$/.test(key)) {
           done = false;
-          if (expr === '' && key !== '-') expr = '0';
-          if (/\d[+\-*\/]-?\d+\.?\d*$/.test(expr)) expr = evaluate(expr) || '';
-          else if (/\d[+\-*\/]$/.test(expr)) expr = expr.slice(0, -1);
-          expr += key;
+          if (expr === '') {
+            expr = key === '-' ? '-' : '0' + key;
+          } else if (expr === '-') {
+            return true;
+          } else if (/[+\-*\/]-$/.test(expr)) {
+            // operator lalu tanda minus (mis. '5*-'): operator baru mengganti keduanya
+            if (key === '-') return true;
+            expr = expr.slice(0, -2) + key;
+          } else if (/\d[+\-*\/]$/.test(expr)) {
+            if (key === '-' && /[*\/]$/.test(expr)) expr += key;
+            else expr = expr.slice(0, -1) + key;
+          } else if (/\d[+\-*\/]-?\d+\.?\d*$/.test(expr)) {
+            var chained = evaluate(expr);
+            if (chained === null) { fail(); return true; }
+            expr = chained + key;
+          } else {
+            expr += key;
+          }
         } else if (key === 'Enter' || key === '=') {
-          var r = evaluate(expr.replace(/[+\-*\/]$/, ''));
-          if (r === null) { expr = ''; done = false; display.textContent = 'Error: tidak bisa dibagi nol'; return; }
+          var r = evaluate(expr.replace(/[+\-*\/]+$/, ''));
+          if (r === null) { fail(); return true; }
           expr = r; done = true;
         } else if (key === 'Backspace') {
           expr = done ? '' : expr.slice(0, -1); done = false;
@@ -98,8 +122,8 @@
 
       document.addEventListener('keydown', function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
-        // Biarkan Enter/Spasi pada tombol yang fokus memakai perilaku bawaan (klik).
-        if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+        // Biarkan Enter/Spasi pada tombol/tautan yang fokus memakai perilaku bawaan (klik/navigasi).
+        if (e.target.closest && e.target.closest('button, a[href]') && (e.key === 'Enter' || e.key === ' ')) return;
         if (press(e.key === '=' ? 'Enter' : e.key)) e.preventDefault();
       });
     })();

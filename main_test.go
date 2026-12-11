@@ -26,7 +26,7 @@ func TestIndexAccessibility(t *testing.T) {
 	newMux().ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	for _, want := range []string{`aria-live="polite"`, `addEventListener('keydown'`, `<main>`, `aria-label="Hapus semua"`} {
+	for _, want := range []string{`aria-live="polite"`, `addEventListener('keydown'`, `<main>`, `aria-label="C, hapus semua"`, `aria-label="Koma desimal"`, `closest('button, a[href]')`, `MAX_LEN`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("expected %q in body", want)
 		}
