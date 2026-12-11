@@ -49,75 +49,39 @@
       <button class="eq" data-action="equals" aria-label="Sama dengan">=</button>
     </div>
   </div>
+  <script src="calc.js"></script>
   <script>
     (function () {
-      var symbols = { "/": "÷", "*": "×", "-": "−", "+": "+" };
+      var calc = createCalc();
       var valueEl = document.getElementById("value");
       var exprEl = document.getElementById("expr");
-      var current = "0", previous = null, operator = null, justEvaluated = false;
 
-      function compute(a, b, op) {
-        if (op === "+") return a + b;
-        if (op === "-") return a - b;
-        if (op === "*") return a * b;
-        if (op === "/") return b === 0 ? NaN : a / b;
-        return b;
-      }
-      function format(n) {
-        if (!isFinite(n)) return "Error";
-        return String(parseFloat(n.toPrecision(12))).replace(".", ",");
-      }
       function render() {
-        valueEl.textContent = current.replace(".", ",");
-        exprEl.textContent = operator ? format(previous) + " " + symbols[operator] : "";
-      }
-      function inputNum(d) {
-        if (current === "Error" || justEvaluated) { current = "0"; justEvaluated = false; }
-        if (d === ".") { if (current.indexOf(".") === -1) current += "."; }
-        else current = current === "0" ? d : current + d;
-        render();
-      }
-      function setOp(op) {
-        if (current === "Error") return;
-        if (operator && !justEvaluated && previous !== null && current !== "") {
-          previous = compute(previous, parseFloat(current), operator);
-          if (!isFinite(previous)) { clearAll(); current = "Error"; render(); return; }
-        } else {
-          previous = parseFloat(current);
-        }
-        operator = op; current = "0"; justEvaluated = false;
-        render();
-      }
-      function equals() {
-        if (!operator || current === "Error") return;
-        var result = compute(previous, parseFloat(current), operator);
-        operator = null; previous = null; justEvaluated = true;
-        current = isFinite(result) ? format(result).replace(",", ".") : "Error";
-        render();
-      }
-      function clearAll() { current = "0"; previous = null; operator = null; justEvaluated = false; render(); }
-      function back() {
-        if (current === "Error" || justEvaluated) { clearAll(); return; }
-        current = current.length > 1 ? current.slice(0, -1) : "0";
-        render();
+        valueEl.textContent = calc.display();
+        exprEl.textContent = calc.expr();
       }
 
       document.getElementById("keys").addEventListener("click", function (e) {
         var b = e.target.closest("button");
         if (!b) return;
-        if (b.dataset.num !== undefined) inputNum(b.dataset.num);
-        else if (b.dataset.op) setOp(b.dataset.op);
-        else if (b.dataset.action === "equals") equals();
-        else if (b.dataset.action === "clear") clearAll();
-        else if (b.dataset.action === "back") back();
+        if (b.dataset.num !== undefined) calc.num(b.dataset.num);
+        else if (b.dataset.op) calc.op(b.dataset.op);
+        else if (b.dataset.action === "equals") calc.equals();
+        else if (b.dataset.action === "clear") calc.clear();
+        else if (b.dataset.action === "back") calc.back();
+        render();
       });
       document.addEventListener("keydown", function (e) {
-        if (/^[0-9.]$/.test(e.key)) inputNum(e.key);
-        else if (e.key === ",") inputNum(".");
-        else if ("+-*/".indexOf(e.key) !== -1) setOp(e.key);
-        else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); equals(); }
-        else if (e.key === "Backspace") back();
-        else if (e.key === "Escape") clearAll();
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var k = e.key;
+        if (/^[0-9.]$/.test(k)) calc.num(k);
+        else if (k === ",") calc.num(".");
+        else if ("+-*/".indexOf(k) !== -1) { e.preventDefault(); calc.op(k); }
+        else if (k === "Enter" || k === "=") { e.preventDefault(); calc.equals(); }
+        else if (k === "Backspace") calc.back();
+        else if (k === "Escape") calc.clear();
+        else return;
+        render();
       });
       render();
     })();
