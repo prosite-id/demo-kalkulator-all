@@ -34,3 +34,14 @@ go vet ./...
 - `PORT` — port server (default `8080`).
 
 Saat ini aplikasi belum menyimpan data apa pun. `DATA_DIR` (penyimpanan JSON lokal) direncanakan, belum diimplementasikan.
+
+## Deployment
+
+Variabel environment (lihat `.env.example`): `PORT` (default `8080`) dan `DATA_DIR` (belum dipakai aplikasi saat ini).
+
+```
+docker build -t kalkulator .
+docker run -p 8080:8080 -v kalkulator-data:/data kalkulator
+```
+
+Health check: `GET /health` mengembalikan `200 {"ok":true}`.
