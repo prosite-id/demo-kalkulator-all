@@ -23,8 +23,9 @@ go vet ./...
 
 ### Endpoint
 - `GET /health` → `200 {"ok":true}`
-- `GET /` → antarmuka web kalkulator
+- `/` → file statis dari `public/` (antarmuka web kalkulator); pola ini tidak dibatasi method, path yang tidak ada di `public/` mengembalikan 404
 
 ### Konfigurasi
 - `PORT` — port server (default `8080`).
-- `DATA_DIR` — lokasi file JSON penyimpanan data (fallback `/tmp/kalkulator-data` atau memori bila filesystem read-only).
+
+Saat ini aplikasi belum menyimpan data apa pun. `DATA_DIR` (penyimpanan JSON lokal) direncanakan, belum diimplementasikan.
