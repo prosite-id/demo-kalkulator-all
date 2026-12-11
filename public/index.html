@@ -14,7 +14,10 @@
     .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
     button { font-size: 1.25rem; padding: .9rem 0; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
     button:hover { background: #e5e7eb; }
-    button:focus-visible { outline: 3px solid #2563eb; }
+    button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: .5rem; top: .5rem; background: #fff; padding: .5rem; }
+    .hint { color: #4b5563; font-size: .85rem; text-align: center; }
     button.op { background: #fbbf24; }
     button.fn { background: #d1d5db; }
     button.eq { background: #2563eb; color: #fff; }
@@ -22,14 +25,17 @@
   </style>
 </head>
 <body>
+  <a class="skip" href="#keys">Lompat ke tombol</a>
+  <main>
   <h1>Kalkulator Sederhana</h1>
+  <p class="hint" id="hint">Gunakan keyboard: angka, + - * /, titik/koma, Enter atau = untuk hasil, Backspace menghapus, Escape mengosongkan.</p>
   <div class="calc">
-    <div class="display" aria-live="polite">
+    <div class="display" role="status" aria-live="polite" aria-atomic="true" aria-label="Layar kalkulator" aria-describedby="hint">
       <div class="expr" id="expr"></div>
       <div class="value" id="value">0</div>
     </div>
-    <div class="keys" id="keys">
-      <button class="fn wide" data-action="clear">C</button>
+    <div class="keys" id="keys" role="group" aria-label="Tombol kalkulator">
+      <button class="fn wide" data-action="clear" aria-label="C, hapus semua">C</button>
       <button class="fn" data-action="back" aria-label="Hapus">⌫</button>
       <button class="op" data-op="/" aria-label="Bagi">÷</button>
       <button data-num="7">7</button>
@@ -45,10 +51,11 @@
       <button data-num="3">3</button>
       <button class="op" data-op="+" aria-label="Tambah">+</button>
       <button class="wide" data-num="0">0</button>
-      <button data-num=".">,</button>
+      <button data-num="." aria-label="Koma desimal">,</button>
       <button class="eq" data-action="equals" aria-label="Sama dengan">=</button>
     </div>
   </div>
+  </main>
   <script src="calc.js"></script>
   <script>
     (function () {
@@ -74,6 +81,8 @@
       document.addEventListener("keydown", function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         var k = e.key;
+        // Enter/Spasi pada tombol atau tautan yang fokus memakai perilaku bawaan (klik/navigasi).
+        if (e.target.closest && e.target.closest('button, a[href]') && (k === "Enter" || k === " ")) return;
         if (/^[0-9.]$/.test(k)) calc.num(k);
         else if (k === ",") calc.num(".");
         else if ("+-*/".indexOf(k) !== -1) { e.preventDefault(); calc.op(k); }
