@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
 	"strings"
 	"testing"
 )
@@ -30,6 +31,16 @@ func TestIndex(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "Kalkulator Sederhana") {
 		t.Fatalf("expected title in body, got %s", rec.Body.String())
+	}
+}
+
+func TestCalcLogic(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node tidak tersedia")
+	}
+	out, err := exec.Command("node", "calc_test.js").CombinedOutput()
+	if err != nil {
+		t.Fatalf("calc_test.js gagal: %v\n%s", err, out)
 	}
 }
 
