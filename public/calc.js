@@ -1,116 +1,71 @@
 (function (root) {
-  var NUMBER = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i;
+  var MAX_DIGITS = 15;
+  var symbols = { "/": "÷", "*": "×", "-": "−", "+": "+" };
 
-  // Parser aritmetika: + - * / dan % sebagai persen (postfix, 50% = 0.5).
-  // Mengembalikan null bila ekspresi tidak valid atau hasilnya bukan bilangan hingga.
-  function evaluate(expr) {
-    var pos = 0;
-    var bad = {};
-
-    function peek() { return expr.charAt(pos); }
-
-    function postfix() {
-      var m = NUMBER.exec(expr.slice(pos));
-      if (!m) throw bad;
-      pos += m[0].length;
-      var v = parseFloat(m[0]);
-      while (peek() === "%") { pos++; v /= 100; }
-      return v;
-    }
-
-    function unary() {
-      if (peek() === "-") { pos++; return -unary(); }
-      return postfix();
-    }
-
-    function term() {
-      var v = unary();
-      while (peek() === "*" || peek() === "/") {
-        var op = expr.charAt(pos++);
-        var r = unary();
-        v = op === "*" ? v * r : v / r;
-      }
-      return v;
-    }
-
-    function sum() {
-      var v = term();
-      while (peek() === "+" || peek() === "-") {
-        var op = expr.charAt(pos++);
-        var r = term();
-        v = op === "+" ? v + r : v - r;
-      }
-      return v;
-    }
-
-    try {
-      var result = sum();
-      if (pos !== expr.length || !isFinite(result)) return null;
-      return result;
-    } catch (e) {
-      if (e === bad) return null;
-      throw e;
-    }
+  function compute(a, b, op) {
+    if (op === "+") return a + b;
+    if (op === "-") return a - b;
+    if (op === "*") return a * b;
+    if (op === "/") return b === 0 ? NaN : a / b;
+    return b;
   }
 
   function format(n) {
-    return String(+n.toPrecision(12));
+    if (!isFinite(n)) return "Error";
+    return String(parseFloat(n.toPrecision(12)));
   }
 
-  function initial() { return { expr: "", fresh: false, error: false }; }
+  function createCalc() {
+    var current = "0", previous = null, operator = null;
+    var waiting = false, justEvaluated = false;
 
-  function lastNumber(expr) {
-    var m = /(\d*\.?\d*)$/.exec(expr);
-    return m ? m[1] : "";
-  }
-
-  // Menerapkan satu penekanan tombol; mengembalikan state baru.
-  function press(state, key) {
-    if (key === "clear") return initial();
-    if (state.error) state = initial();
-    var expr = state.expr;
-    var isDigit = /^[0-9]$/.test(key);
-
-    if (key === "back") return { expr: expr.slice(0, -1), fresh: false, error: false };
-
-    if (key === "equals") {
-      if (expr === "") return state;
-      var r = evaluate(expr);
-      if (r === null) return { expr: "", fresh: false, error: true };
-      return { expr: format(r), fresh: true, error: false };
+    function reset() {
+      current = "0"; previous = null; operator = null;
+      waiting = false; justEvaluated = false;
     }
+    function fail() { reset(); current = "Error"; }
 
-    if (isDigit || key === ".") {
-      if (state.fresh) expr = "";
-      var num = lastNumber(expr);
-      if (key === ".") {
-        if (num.indexOf(".") !== -1) return { expr: expr, fresh: false, error: false };
-        if (num === "") key = "0.";
-        if (expr.slice(-1) === "%") return state;
-      } else if (num === "0") {
-        expr = expr.slice(0, -1); // normalkan nol di depan: 05 -> 5
-      } else if (expr.slice(-1) === "%") {
-        return state;
+    return {
+      num: function (d) {
+        if (current === "Error" || justEvaluated) { current = "0"; justEvaluated = false; }
+        waiting = false;
+        if (d === ".") {
+          if (current.indexOf(".") === -1) current += ".";
+        } else if (current.replace(/[^0-9]/g, "").length < MAX_DIGITS) {
+          current = current === "0" ? d : current + d;
+        }
+      },
+      op: function (o) {
+        if (current === "Error") return;
+        if (operator && waiting) { operator = o; return; }
+        if (operator) {
+          previous = compute(previous, parseFloat(current), operator);
+          if (!isFinite(previous)) { fail(); return; }
+        } else {
+          previous = parseFloat(current);
+        }
+        operator = o; current = "0"; waiting = true; justEvaluated = false;
+      },
+      equals: function () {
+        if (!operator || waiting || current === "Error") return;
+        var result = compute(previous, parseFloat(current), operator);
+        operator = null; previous = null; waiting = false;
+        if (!isFinite(result)) { fail(); return; }
+        current = format(result); justEvaluated = true;
+      },
+      clear: reset,
+      back: function () {
+        if (current === "Error" || justEvaluated) { reset(); return; }
+        current = current.slice(0, -1);
+        if (current === "" || current === "-" || current === "-0") current = "0";
+      },
+      display: function () { return current.replace(".", ","); },
+      expr: function () {
+        return operator ? format(previous).replace(".", ",") + " " + symbols[operator] : "";
       }
-      return { expr: expr + key, fresh: false, error: false };
-    }
-
-    // operator: + - * / %
-    if (expr === "") return state;
-    if (key === "%") {
-      if (/[\d.]$/.test(expr) || expr.slice(-1) === "%") return { expr: expr + key, fresh: false, error: false };
-      return state;
-    }
-    if (/[+\-*/]$/.test(expr)) expr = expr.slice(0, -1);
-    return { expr: expr + key, fresh: false, error: false };
+    };
   }
 
-  function display(state) {
-    if (state.error) return "Error";
-    return state.expr === "" ? "0" : state.expr.replace(/\*/g, "×").replace(/\//g, "÷");
-  }
-
-  var api = { evaluate: evaluate, press: press, initial: initial, display: display };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.Calc = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = { createCalc: createCalc };
+  else root.createCalc = createCalc;
 })(this);
